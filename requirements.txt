@@ -1,0 +1,1 @@
+# Core module uses Python standard library only
