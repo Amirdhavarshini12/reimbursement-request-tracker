@@ -1,6 +1,8 @@
 import json
 import os
 from datetime import datetime
+from finance.finance_officer import FinanceOfficer
+from finance.policy_manager import PolicyManager
 
 FILE_NAME = "reimbursement_data.json"
 
@@ -24,6 +26,8 @@ def save_requests():
 
 requests = load_requests()
 
+finance_officer = FinanceOfficer()
+policy_manager = PolicyManager()
 
 # Generate request ID
 def generate_id():
@@ -148,7 +152,7 @@ def review_request():
     print("Request ID not found.")
 
 
-# Record payment
+
 def record_payment():
     print("\n--- RECORD PAYMENT ---")
 
@@ -161,24 +165,60 @@ def record_payment():
     for r in requests:
         if r["id"] == request_id:
 
+            # Check whether request is approved
             if r["status"] != "Approved":
                 print("Only approved requests can be paid.")
                 return
 
+            # Check whether already paid
             if r["payment"] == "Paid":
                 print("Payment has already been recorded.")
                 return
 
+            # Validate company policy
+            is_valid, message = policy_manager.validate_policy(
+                r["category"], r["amount"]
+            )
+
+            if not is_valid:
+                print("Policy rejected:", message)
+                return
+
+            # Check available budget
+            is_available, message = policy_manager.check_budget(
+                r["amount"]
+            )
+
+            if not is_available:
+                print("Budget rejected:", message)
+                return
+
             print("Member:", r["member"])
             print("Amount: Rs.", r["amount"])
-            print("Payment Status:", r["payment"])
 
             choice = input("Confirm payment? (yes/no): ").lower()
 
             if choice == "yes":
-                r["payment"] = "Paid"
-                save_requests()
-                print("Payment recorded successfully!")
+
+                # Process payment
+                result = finance_officer.process_payment(r)
+
+                if result.startswith("Payment successful"):
+
+                    # Deduct budget after successful payment
+                    budget_result = policy_manager.record_expense(
+                        r["amount"]
+                    )
+
+                    if budget_result == "Expense recorded successfully.":
+                        save_requests()
+                        print(result)
+                        print("Payment recorded successfully!")
+                    else:
+                        print("Budget update failed:", budget_result)
+
+                else:
+                    print(result)
 
             else:
                 print("Payment not recorded.")
