@@ -7,6 +7,7 @@ Uses Amirtha's core code:
     models/reimbursement.py   -> Reimbursement
     models/receipt.py         -> Receipt
     storage/json_storage.py   -> JSONStorage
+    services/validation.py    -> ValidationService
 
 Features:
 - Employee class (inherits from User)
@@ -25,6 +26,7 @@ from models.user import User
 from models.reimbursement import Reimbursement
 from models.receipt import Receipt
 from storage.json_storage import JSONStorage
+from services.validation import ValidationService
 
 # ---------------------------------------------------------------
 # Storage files (same files that main.py uses, so the whole team
@@ -229,6 +231,7 @@ class Employee(User):
 
     def _find_my_claim(self, claim_id):
         claim_id = str(claim_id).strip()
+        ValidationService.validate_claim_exists(claim_id, claims_db.load_data())
         saved = claims_db.get_record_by_id(claim_id, id_field="claim_id")
         if saved is None or saved["employee_id"] != self.user_id:
             raise ValueError("Claim not found.")
@@ -243,6 +246,10 @@ class Employee(User):
         {"merchant_name": "...", "receipt_date": "YYYY-MM-DD",
          "receipt_number": "...", "filename": "..."}   (filename optional)
         """
+        ValidationService.validate_employee_exists(
+            self.user_id, employees_db.load_data())
+        ValidationService.validate_project_context(trip_id)
+        ValidationService.validate_amount(amount)
         self._get_active_trip(trip_id)
 
         # Build the objects first so nothing is saved if one is invalid
@@ -261,6 +268,8 @@ class Employee(User):
                 receipt.get("filename"),
             )
             receipt_obj.check_receipt_information(claim.claim_id, claim.amount)
+            ValidationService.validate_receipt_claim(
+                receipt_obj.to_dict(), claim.to_dict())
 
         claims_db.add_record(claim, id_field="claim_id")
         if receipt_obj:
