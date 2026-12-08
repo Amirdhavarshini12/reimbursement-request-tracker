@@ -1,1 +1,13 @@
-[]
+[
+    {
+        "claim_id": "1234",
+        "employee_id": "Akanksha",
+        "project_id": "4321",
+        "category": "coffee",
+        "amount": 432.0,
+        "description": "coffee for 4 ppl",
+        "submission_date": "2026-12-08T09:46:11.504750",
+        "status": "Pending",
+        "payment_status": "Not Applicable"
+    }
+]

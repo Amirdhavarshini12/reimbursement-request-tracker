@@ -1,9 +1,12 @@
-
 from models.user import User
 from models.reimbursement import Reimbursement
 from models.receipt import Receipt
 from storage.json_storage import JSONStorage
 from services.validation import ValidationService
+from employee import (
+    main as employee_portal,
+    banner, section, menu_line, ask, success, error, info, show_claims,
+)
 
 
 users_db = JSONStorage("data/users.json")
@@ -85,25 +88,25 @@ def view_reimbursements():
     claims = claims_db.load_data()
 
     if not claims:
-        print("No reimbursement records found.")
+        info("No reimbursement records found.")
         return
 
-    for claim in claims:
-        print("-" * 40)
-        for key, value in claim.items():
-            print(f"{key}: {value}")
+    show_claims([Reimbursement(**claim) for claim in claims])
 
 
 def main():
-    while True:
-        print("\n===== SMARTREIMBURSE AI =====")
-        print("1. Register User")
-        print("2. Submit Reimbursement")
-        print("3. Add Receipt")
-        print("4. View Reimbursements")
-        print("5. Exit")
+    banner("SMARTREIMBURSE AI", "Employee Reimbursement Management")
 
-        choice = input("Enter your choice: ")
+    while True:
+        section("Main menu")
+        menu_line(1, "👤", "Register User")
+        menu_line(2, "📝", "Submit Reimbursement")
+        menu_line(3, "🧾", "Add Receipt")
+        menu_line(4, "📋", "View Reimbursements")
+        menu_line(5, "🧳", "Employee Portal")
+        menu_line(6, "🚪", "Exit")
+
+        choice = ask("Enter your choice: ").strip()
 
         if choice == "1":
             register_user()
@@ -114,10 +117,12 @@ def main():
         elif choice == "4":
             view_reimbursements()
         elif choice == "5":
-            print("Thank you for using SmartReimburse AI!")
+            employee_portal()
+        elif choice == "6":
+            success("Thank you for using SmartReimburse AI!")
             break
         else:
-            print("Invalid choice. Try again.")
+            error("Invalid choice. Try again.")
 
 
 if __name__ == "__main__":
