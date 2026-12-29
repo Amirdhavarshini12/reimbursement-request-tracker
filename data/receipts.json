@@ -1,1 +1,20 @@
-[]
+[
+    {
+        "receipt_id": "RCP-59C4AAB2",
+        "claim_id": "CLM-751E9734",
+        "merchant_name": "flight ticket",
+        "receipt_date": "2026-11-26",
+        "amount": 500000.0,
+        "receipt_number": "2445-3335-667755",
+        "filename": null
+    },
+    {
+        "receipt_id": "RCP-6EFB116E",
+        "claim_id": "CLM-0955ED3C",
+        "merchant_name": "complete trip",
+        "receipt_date": "2026-06-12",
+        "amount": 1000000.0,
+        "receipt_number": "12345678",
+        "filename": null
+    }
+]

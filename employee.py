@@ -46,11 +46,13 @@ from services.validation import ValidationService
 #   data/reimbursements.json  -> claims
 #   data/receipts.json        -> receipts
 #   data/trips.json           -> trips/projects (new, from this module)
+#   data/approvals.json       -> approval / rejection history (staff.py)
 # ---------------------------------------------------------------
 employees_db = JSONStorage("data/users.json")
 trips_db = JSONStorage("data/trips.json")
 claims_db = JSONStorage("data/reimbursements.json")
 receipts_db = JSONStorage("data/receipts.json")
+approvals_db = JSONStorage("data/approvals.json")   # decisions made by managers/finance
 
 
 # ---------------------------------------------------------------
@@ -85,43 +87,77 @@ def make_receipt_id():
 # Trip / Project class
 # ---------------------------------------------------------------
 class Trip:
+    """A trip or project that expenses belong to.
+    The data is private (_name, _budget ...) and is read through
+    properties, so it cannot be changed by mistake (encapsulation)."""
+
     VALID_STATUSES = ("Active", "Closed")
 
     def __init__(self, trip_id, employee_id, name, destination,
-                 start_date, end_date, budget, status="Active"):
-        self.trip_id = str(trip_id)
-        self.employee_id = str(employee_id)
-        self.name = name.strip()
-        self.destination = destination.strip()
-        self.start_date = str(start_date)
-        self.end_date = str(end_date)
-        self.budget = float(budget)
-        self.status = status
+                 start_date, end_date, budget, status="Active",
+                 purpose="", project_name=""):
+        self._trip_id = str(trip_id)
+        self._employee_id = str(employee_id)
+        self._name = name.strip()
+        self._destination = destination.strip()
+        self._start_date = str(start_date)
+        self._end_date = str(end_date)
+        self._budget = float(budget)
+        self._status = status
+        self._purpose = purpose.strip()
+        self._project_name = project_name.strip()
         self.validate_trip()
 
+    # read-only properties
+    @property
+    def trip_id(self): return self._trip_id
+    @property
+    def employee_id(self): return self._employee_id
+    @property
+    def name(self): return self._name
+    @property
+    def destination(self): return self._destination
+    @property
+    def start_date(self): return self._start_date
+    @property
+    def end_date(self): return self._end_date
+    @property
+    def budget(self): return self._budget
+    @property
+    def status(self): return self._status
+    @property
+    def purpose(self): return self._purpose
+    @property
+    def project_name(self): return self._project_name
+
     def validate_trip(self):
-        if not self.name:
+        if not self._name:
             raise ValueError("Trip name is required.")
-        start = check_date(self.start_date)
-        end = check_date(self.end_date)
+        start = check_date(self._start_date)
+        end = check_date(self._end_date)
         if end < start:
             raise ValueError("End date cannot be before start date.")
-        if self.budget <= 0:
+        if self._budget <= 0:
             raise ValueError("Budget must be greater than zero.")
-        if self.status not in self.VALID_STATUSES:
+        if self._status not in self.VALID_STATUSES:
             raise ValueError("Trip status must be Active or Closed.")
 
     def to_dict(self):
         return {
-            "trip_id": self.trip_id,
-            "employee_id": self.employee_id,
-            "name": self.name,
-            "destination": self.destination,
-            "start_date": self.start_date,
-            "end_date": self.end_date,
-            "budget": self.budget,
-            "status": self.status,
+            "trip_id": self._trip_id,
+            "employee_id": self._employee_id,
+            "name": self._name,
+            "destination": self._destination,
+            "start_date": self._start_date,
+            "end_date": self._end_date,
+            "budget": self._budget,
+            "status": self._status,
+            "purpose": self._purpose,
+            "project_name": self._project_name,
         }
+
+    def __str__(self):
+        return f"{self._trip_id}: {self._name} ({self._destination})"
 
 
 # ---------------------------------------------------------------
@@ -145,7 +181,12 @@ class Employee(User):
     def hash_password(password):
         return hashlib.sha256(password.encode()).hexdigest()
 
+    def __str__(self):
+        return f"Employee {self.user_id}: {self.name} ({self._department or 'no department'})"
+
     def to_dict(self):
+        # Same method name as User.to_dict(), but it also saves the
+        # department and password hash (polymorphism / method overriding)
         data = super().to_dict()
         data["department"] = self._department
         data["password_hash"] = self._password_hash
@@ -241,11 +282,15 @@ class Employee(User):
         return True
 
     # ------------------ Trip / project management ------------------
-    def create_trip(self, name, destination, start_date, end_date, budget):
-        """Create a new trip/project for this employee."""
+    def create_trip(self, name, destination, start_date, end_date, budget,
+                    purpose="", project_name=""):
+        """Create a new trip/project for this employee.
+        purpose      : why the trip is made
+        project_name : the project the trip belongs to"""
         trip_id = "TRP-" + uuid.uuid4().hex[:6].upper()
         trip = Trip(trip_id, self.user_id, name, destination,
-                    start_date, end_date, budget)
+                    start_date, end_date, budget,
+                    purpose=purpose, project_name=project_name)
         trips_db.add_record(trip, id_field="trip_id")
         return trip
 
@@ -257,9 +302,9 @@ class Employee(User):
 
     def update_trip(self, trip_id, **changes):
         """Change a trip. Allowed: name, destination, start_date,
-        end_date, budget, status (Active/Closed)."""
-        allowed = {"name", "destination", "start_date",
-                   "end_date", "budget", "status"}
+        end_date, budget, purpose, project_name, status (Active/Closed)."""
+        allowed = {"name", "destination", "start_date", "end_date",
+                   "budget", "purpose", "project_name", "status"}
         for key in changes:
             if key not in allowed:
                 raise ValueError(f"You cannot change '{key}'.")
@@ -327,6 +372,12 @@ class Employee(User):
         if saved is None or saved["employee_id"] != self.user_id:
             raise ValueError("Claim not found.")
         return Reimbursement(**saved)
+
+    @staticmethod
+    def _history_for(claim_id):
+        """Decisions made on a claim by managers / finance (oldest first)."""
+        records = [h for h in approvals_db.load_data() if h["claim_id"] == claim_id]
+        return sorted(records, key=lambda h: h["date_time"])
 
     @staticmethod
     def _receipts_for(claim_id):
@@ -463,11 +514,14 @@ class Employee(User):
         return receipt_obj
 
     def view_claim_details(self, claim_id):
-        """Return the claim and its receipts."""
+        """Return the claim, its receipts and the trip it belongs to."""
         claim = self._find_my_claim(claim_id)
+        trip = trips_db.get_record_by_id(claim.project_id, id_field="trip_id")
         return {
             "claim": claim.to_dict(),
             "receipts": self._receipts_for(claim.claim_id),
+            "trip": trip,
+            "history": self._history_for(claim.claim_id),
         }
 
     # ------------------ EXTRA: resubmit a rejected claim ------------------
@@ -544,11 +598,18 @@ class Employee(User):
     def track_claim_status(self, claim_id):
         """Return the approval status and payment status of one claim."""
         claim = self._find_my_claim(claim_id)
-        return {
+        result = {
             "claim_id": claim.claim_id,
             "status": claim.status,
             "payment_status": claim.payment_status,
+            "rejection_reason": "",
         }
+        if claim.status == "Rejected":
+            rejections = [h for h in self._history_for(claim.claim_id)
+                          if h["action"] == "Rejected"]
+            if rejections:
+                result["rejection_reason"] = rejections[-1].get("reason", "")
+        return result
 
     def status_summary(self):
         """Count of claims by status, e.g. {'Pending': 2, 'Approved': 1}."""
@@ -775,6 +836,8 @@ def do_create_trip(emp):
         ask("Start date (YYYY-MM-DD): "),
         ask("End date (YYYY-MM-DD): "),
         float(ask("Budget: ")),
+        purpose=ask("Purpose of the trip: "),
+        project_name=ask("Project (press Enter to skip): "),
     )
     success(f"Trip created. Trip ID: {bold(trip.trip_id)}")
 
@@ -789,6 +852,8 @@ def do_view_trips(emp):
         tag = green("● Active") if t.status == "Active" else dim("○ Closed")
         print(f"  {bold(t.trip_id)}  {t.name} ({t.destination})  {tag}")
         print(dim(f"      {t.start_date} to {t.end_date}   Budget: {money(t.budget)}"))
+        if t.purpose or t.project_name:
+            print(dim(f"      Purpose: {t.purpose or '-'}   Project: {t.project_name or '-'}"))
 
 
 def do_trip_summary(emp):
@@ -797,7 +862,7 @@ def do_trip_summary(emp):
 
 def do_update_trip(emp):
     tid = ask("Trip ID: ")
-    field = ask("Field (name/destination/start_date/end_date/budget): ")
+    field = ask("Field (name/destination/start_date/end_date/budget/purpose/project_name): ")
     value = ask("New value: ")
     if field == "budget":
         value = float(value)
@@ -873,6 +938,14 @@ def do_claim_details(emp):
         elif key == "amount":
             value = money(value)
         kv(key, value)
+    trip = details.get("trip")
+    if trip:
+        print(bold("\n  Trip / project"))
+        kv("Trip", f"{trip['name']} ({trip['trip_id']})")
+        kv("Where", trip["destination"])
+        kv("When", f"{trip['start_date']} to {trip['end_date']}")
+        kv("Purpose", trip.get("purpose") or "-")
+        kv("Project", trip.get("project_name") or "-")
     print(bold("\n  Receipt"))
     if not details["receipts"]:
         info("No receipt attached.")
@@ -880,6 +953,11 @@ def do_claim_details(emp):
         kv("Merchant", r["merchant_name"])
         kv("Receipt number", r["receipt_number"])
         kv("Date", r["receipt_date"])
+    if details.get("history"):
+        print(bold("\n  Decisions"))
+        for h in details["history"]:
+            who = f"{h['staff_name']} on {h['date_time'][:10]}"
+            kv(h["action"], who + (f" - {h['reason']}" if h.get("reason") else ""))
 
 
 def do_search(emp):
@@ -903,6 +981,8 @@ def do_track_status(emp):
     kv("Payment", status_text(result["payment_status"])
        if result["payment_status"] != "Not Applicable"
        else dim("Not applicable"))
+    if result.get("rejection_reason"):
+        kv("Reason", red(result["rejection_reason"]))
 
 
 def do_resubmit(emp):

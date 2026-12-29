@@ -9,5 +9,27 @@
         "submission_date": "2026-12-08T09:46:11.504750",
         "status": "Pending",
         "payment_status": "Not Applicable"
+    },
+    {
+        "claim_id": "CLM-751E9734",
+        "employee_id": "EMP-BE0B33",
+        "project_id": "TRP-052FC5",
+        "category": "trip",
+        "amount": 500000.0,
+        "description": "5 of us went to london",
+        "submission_date": "2026-12-11T08:37:51.307456",
+        "status": "Pending",
+        "payment_status": "Not Applicable"
+    },
+    {
+        "claim_id": "CLM-0955ED3C",
+        "employee_id": "EMP-C7C3F9",
+        "project_id": "TRP-3C284B",
+        "category": "meetup",
+        "amount": 1000000.0,
+        "description": "went to new york",
+        "submission_date": "2026-12-11T09:19:10.738120",
+        "status": "Approved",
+        "payment_status": "Pending"
     }
 ]
