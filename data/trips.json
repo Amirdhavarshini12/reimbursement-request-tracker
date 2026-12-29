@@ -1,1 +1,24 @@
-[]
+[
+    {
+        "trip_id": "TRP-052FC5",
+        "employee_id": "EMP-BE0B33",
+        "name": "product launch meet",
+        "destination": "London",
+        "start_date": "2026-11-26",
+        "end_date": "2026-12-10",
+        "budget": 500000.0,
+        "status": "Active"
+    },
+    {
+        "trip_id": "TRP-3C284B",
+        "employee_id": "EMP-C7C3F9",
+        "name": "new york mnc meetup",
+        "destination": "new york",
+        "start_date": "2026-06-12",
+        "end_date": "2026-06-30",
+        "budget": 1000000.0,
+        "status": "Active",
+        "purpose": "mnc meetup",
+        "project_name": "reimbursement_tracker"
+    }
+]

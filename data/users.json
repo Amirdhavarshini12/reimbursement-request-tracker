@@ -5,5 +5,41 @@
         "email": "akankshakp2611@gmail.com",
         "role": "employee",
         "created_at": "2026-12-08T09:44:55.549020"
+    },
+    {
+        "user_id": "EMP-F67B58",
+        "name": "Amirtha",
+        "email": "amirtha@gmail.com",
+        "role": "employee",
+        "created_at": "2026-12-11T08:24:33.573204",
+        "department": "marketing",
+        "password_hash": "30fab21f376557ae982c31411f8aa1a243539fccf989dd62fb60029e5935bb29"
+    },
+    {
+        "user_id": "EMP-BE0B33",
+        "name": "anusha",
+        "email": "anusha@gmail.com",
+        "role": "employee",
+        "created_at": "2026-12-11T08:28:22.716116",
+        "department": "marketing",
+        "password_hash": "9057bf105f2cb346c94133395f102fabe9641c85b7fcc3b5ca3e24c3c02eaacd"
+    },
+    {
+        "user_id": "EMP-C7C3F9",
+        "name": "mahesh",
+        "email": "mahesh@gmail.com",
+        "role": "employee",
+        "created_at": "2026-12-11T09:13:37.055466",
+        "department": "marketing",
+        "password_hash": "edc1e16f028faa56f91eb74189993728079603ddc028bc2f6cf0904ccc92834c"
+    },
+    {
+        "user_id": "FIN-6AD0AF",
+        "name": "akanksha",
+        "email": "akanksha@gmail.com",
+        "role": "finance",
+        "created_at": "2026-12-11T09:20:54.292727",
+        "department": "finanace",
+        "password_hash": "f2fa7a62925d29bbe2154ed15b8e99e0149d53de98f59692b1330e4b69e7e0da"
     }
 ]

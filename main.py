@@ -3,6 +3,7 @@ from models.reimbursement import Reimbursement
 from models.receipt import Receipt
 from storage.json_storage import JSONStorage
 from services.validation import ValidationService
+from staff import main as staff_portal
 from employee import (
     main as employee_portal,
     banner, section, menu_line, ask, success, error, info, show_claims,
@@ -104,7 +105,8 @@ def main():
         menu_line(3, "🧾", "Add Receipt")
         menu_line(4, "📋", "View Reimbursements")
         menu_line(5, "🧳", "Employee Portal")
-        menu_line(6, "🚪", "Exit")
+        menu_line(6, "⚖️ ", "Manager / Finance Portal (approve, reject, pay)")
+        menu_line(7, "🚪", "Exit")
 
         choice = ask("Enter your choice: ").strip()
 
@@ -119,6 +121,8 @@ def main():
         elif choice == "5":
             employee_portal()
         elif choice == "6":
+            staff_portal()
+        elif choice == "7":
             success("Thank you for using SmartReimburse AI!")
             break
         else:
